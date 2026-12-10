@@ -1,0 +1,1317 @@
+<!-- ver14 · 2026-12-10 · 학습 데이터 정리실: 여러 장 사진 → 글씨 자동 찾기(224×224) → AI 눈으로 1차 점검 → 별명별 ZIP -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학습 데이터 정리실 — 우유왕 출석</title>
+<style>
+  :root{
+    --bg:#F7F4FF; --card:#fff; --line:#ECE8F6; --ink:#2A2440; --sub:#7A7591;
+    --accent:#6336E0; --accent2:#7C4DFF; --ok:#17804F; --warn:#8A6200; --no:#B42318;
+    --okBg:#E7F6EE; --warnBg:#FFF4D6; --noBg:#FDECEA;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#F7F4FF 0%,#FDFCFF 38%,#FFFFFF 100%);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+    font-size:15px;line-height:1.58;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 16px 80px}
+  header.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.93);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .hbar{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .hbar .mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:23px;background:linear-gradient(145deg,#9B6BFF,#6336E0);box-shadow:0 6px 16px rgba(99,54,224,.32)}
+  .hbar b{font-size:16px;letter-spacing:-.3px;display:block;line-height:1.25}
+  .hbar small{font-size:11.5px;color:var(--sub)}
+  .hbar .sp{flex:1}
+  .hbar a{color:var(--accent);font-weight:700;font-size:13.5px;text-decoration:none;background:#EFE9FF;border-radius:99px;padding:6px 13px}
+  h1{font-size:22px;margin:4px 0 4px;letter-spacing:-.4px}
+  h2{font-size:17px;margin:0 0 8px;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+  h2 .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13.5px;flex:none}
+  .lead{color:var(--sub);margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px;box-shadow:0 2px 10px rgba(80,60,160,.05)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .sp{flex:1}
+  button,.btn{font:inherit;font-weight:700;border:none;border-radius:12px;padding:10px 15px;cursor:pointer;background:var(--accent);color:#fff;font-size:14.5px}
+  button.ghost,.btn.ghost{background:#EFE9FF;color:var(--accent)}
+  button.plain{background:#F3F1F8;color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #B9A2FF;outline-offset:2px}
+  input[type=text]{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:8px 11px;min-width:0;background:#fff}
+  select{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;background:#fff}
+  small.note,.note{color:var(--sub);font-size:13px}
+  .hidden{display:none!important}
+
+  /* 티처블 머신이 보는 방식 */
+  details.how{background:#FBFAFF;border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 16px}
+  details.how summary{cursor:pointer;font-weight:800;list-style:none}
+  details.how summary::-webkit-details-marker{display:none}
+  details.how summary::after{content:" ▾";color:var(--sub)}
+  details.how[open] summary::after{content:" ▴"}
+  .pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 8px}
+  .pipe div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:13.5px}
+  .pipe b{display:block;color:var(--accent);margin-bottom:2px;font-size:14px}
+  .good{margin:6px 0 0;padding-left:20px;font-size:14px}
+  .good li{margin:3px 0}
+  @media (max-width:760px){ .pipe{grid-template-columns:1fr 1fr} }
+
+  /* 별명 묶음 */
+  .cls{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px;background:#fff}
+  .cls.drag{border-color:var(--accent2);background:#FAF7FF}
+  .cls .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cls .hd input[type=text]{font-weight:800;width:170px}
+  .cls .cnt{font-size:13px;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+  .it{position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:#fff;cursor:pointer;padding:0}
+  .it img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  .it.ok{border-color:#9ED9B8} .it.ck{border-color:#F2CC63} .it.no{border-color:#F3A49B}
+  .it.off img{opacity:.35}
+  .it .bd{position:absolute;left:4px;top:4px;font-size:11px;font-weight:800;border-radius:7px;padding:1px 6px;background:#fff}
+  .it.ok .bd{background:var(--okBg);color:var(--ok)} .it.ck .bd{background:var(--warnBg);color:var(--warn)} .it.no .bd{background:var(--noBg);color:var(--no)}
+  .it .ex{position:absolute;right:4px;top:4px;font-size:11px;font-weight:800;border-radius:7px;padding:1px 6px;background:#2A2440;color:#fff}
+  .drop{border:1.5px dashed #CFC4F2;border-radius:12px;padding:12px;text-align:center;color:var(--sub);font-size:13.5px;margin-top:10px}
+
+  .prog{height:8px;background:#EFEAFB;border-radius:99px;overflow:hidden;margin-top:10px}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9B6BFF,#6336E0);transition:width .2s}
+
+  /* 점검 결과 */
+  table.sum{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+  table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center}
+  table.sum th{color:var(--sub);font-weight:700;font-size:12.5px}
+  table.sum td:first-child,table.sum th:first-child{text-align:left}
+  .pill{display:inline-block;border-radius:99px;padding:1px 9px;font-weight:800;font-size:12.5px}
+  .pill.ok{background:var(--okBg);color:var(--ok)} .pill.ck{background:var(--warnBg);color:var(--warn)} .pill.no{background:var(--noBg);color:var(--no)}
+  ul.adv{margin:12px 0 0;padding-left:20px} ul.adv li{margin:4px 0}
+  .src{font-size:13px;color:var(--sub);margin-top:6px}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .filters button{padding:6px 12px;font-size:13px;background:#F3F1F8;color:var(--ink)}
+  .filters button.on{background:var(--accent);color:#fff}
+
+  /* 편집 창 */
+  .modal{position:fixed;inset:0;background:rgba(30,20,60,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
+  .sheet{background:#fff;border-radius:20px;max-width:920px;width:100%;max-height:96vh;overflow:auto;padding:16px}
+  .ed{display:grid;grid-template-columns:1fr 250px;gap:16px}
+  @media (max-width:760px){ .ed{grid-template-columns:1fr} }
+  .stage{position:relative;touch-action:none;user-select:none;background:#222;border-radius:12px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:auto}
+  .sq{position:absolute;border:3px solid #FFD43B;box-shadow:0 0 0 9999px rgba(0,0,0,.42);border-radius:4px;cursor:move}
+  .sq .h{position:absolute;width:22px;height:22px;right:-12px;bottom:-12px;background:#FFD43B;border:3px solid #fff;border-radius:50%;cursor:nwse-resize}
+  .sq .tag{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);white-space:nowrap;background:rgba(42,36,64,.82);color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;pointer-events:none}
+  .pv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pv canvas{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#fff;image-rendering:pixelated}
+  .pv small{display:block;text-align:center;color:var(--sub);font-size:12px}
+  .why{margin:10px 0 0;padding-left:18px;font-size:13.5px} .why li{margin:3px 0}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .tools button{padding:8px 11px;font-size:13.5px}
+  footer{color:var(--sub);font-size:12.5px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header class="top"><div class="hbar">
+  <div class="mark" aria-hidden="true">🔎</div>
+  <div><b>학습 데이터 정리실</b><small>사진 여러 장 → 글씨 자동 찾기 → AI 눈으로 1차 점검 → ZIP</small></div>
+  <span class="sp"></span>
+  <a href="./tools.html">선생님 도구로</a>
+</div></header>
+
+<main class="wrap">
+  <h1>사진을 한꺼번에 올리면, 글씨 자리를 찾아 224×224로 잘라 드려요</h1>
+  <p class="lead">학습지 칸이 아닌 사진(우유갑, 공책, 칠판 사진 등)도 됩니다. 자른 뒤에는 티처블 머신과 같은 방식으로 사진을 보고 학습에 좋은 사진인지 1차로 골라 드려요.</p>
+
+  <details class="how" id="how">
+    <summary>티처블 머신은 글씨 사진을 이렇게 봐요 (그래서 이렇게 골라요)</summary>
+    <div class="pipe">
+      <div><b>① 가운데 정사각형</b>사진의 가운데 정사각형만 남겨 224×224로 줄여요. 긴 쪽 양 끝은 버려요.</div>
+      <div><b>② 숫자로 바꾸기</b>밝기를 −1~1 숫자로 바꿔 MobileNet(미리 많은 사진을 본 신경망)에 넣어요.</div>
+      <div><b>③ 특징 숫자로</b>글자를 ‘읽지’ 않아요. 획의 모양·굵기·배치 같은 특징을 긴 숫자 묶음(MobileNet v2면 1280개)으로 바꿔요. 이 부분은 학습해도 바뀌지 않아요.</div>
+      <div><b>④ 끝부분만 학습</b>그 숫자 위에 얹은 작은 층 두 개(별명 수만큼 출력)만 새로 배워요. 별명마다 15%는 떼어 두고 맞히는지 시험해요.</div>
+    </div>
+    <ul class="good">
+      <li><b>같은 별명 사진끼리는 특징이 비슷하고, 다른 별명과는 달라야</b> 잘 배워요. → 이 화면은 같은 MobileNet으로 특징을 뽑아 서로 얼마나 닮았는지 비교해요.</li>
+      <li><b>글씨가 아닌 차이(그림자, 배경, 글씨 크기, 위치)</b>가 있으면 그 차이를 배워 버려요. → 글씨가 칸 너비의 일정한 비율로 가운데 오게 자르고, 학생 화면과 같은 흑백 처리를 해요.</li>
+      <li><b>거의 같은 사진이 여러 장</b>이면 15% 시험에도 같은 사진이 들어가 정확도가 부풀어요. → 겹치는 사진은 한 장만 남기라고 알려 드려요.</li>
+      <li>별명마다 사진 수가 비슷해야 해요. 한쪽이 많으면 그 별명 쪽으로 기울기 쉬워요.</li>
+    </ul>
+  </details>
+
+  <section class="card">
+    <h2><span class="n">1</span>별명별로 사진 올리기</h2>
+    <p class="note" style="margin:0 0 10px">별명 하나에 묶음 하나예요. 사진을 고르거나 끌어다 놓으면 글씨 자리를 자동으로 찾아 정사각형으로 잘라요. 잘린 그림을 누르면 위치와 크기를 고칠 수 있어요.</p>
+    <div class="row" style="margin-bottom:10px">
+      <label class="note" for="frac">글씨가 차지할 너비</label>
+      <select id="frac">
+        <option value="0.70">칸 너비의 70%</option>
+        <option value="0.82" selected>칸 너비의 82% (학습지 칸과 비슷)</option>
+        <option value="0.92">칸 너비의 92%</option>
+      </select>
+      <span class="sp"></span>
+      <button class="ghost" id="addCls" type="button">+ 별명 묶음 추가</button>
+    </div>
+    <div id="classes"></div>
+    <div class="prog hidden" id="prog"><i id="progI"></i></div>
+    <div class="note" id="progT" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>AI 눈으로 1차 점검</h2>
+    <p class="note" style="margin:0 0 10px">사진마다 <span class="pill ok">좋음</span> <span class="pill ck">확인</span> <span class="pill no">빼기</span>를 붙여요. <b>어림한 1차 판단</b>이라 마지막 결정은 선생님이 해 주세요. 빼기 사진은 내려받을 때 빠지고, 그림을 눌러 넣거나 뺄 수 있어요.</p>
+    <div class="row">
+      <button id="check" type="button" disabled>점검하기</button>
+      <span class="note" id="checkT" aria-live="polite"></span>
+    </div>
+    <div class="src" id="srcT"></div>
+    <div id="result" class="hidden">
+      <table class="sum" id="sumT"></table>
+      <ul class="adv" id="adv"></ul>
+      <div class="filters" id="filters" role="group" aria-label="보기 골라 보기">
+        <button type="button" data-f="all" class="on">전체</button>
+        <button type="button" data-f="ok">좋음</button>
+        <button type="button" data-f="ck">확인</button>
+        <button type="button" data-f="no">빼기</button>
+      </div>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="note" style="cursor:pointer">AI 특징 모델을 직접 고르기 (보통은 그대로 두세요)</summary>
+      <p class="note">이 화면은 먼저 같은 폴더의 <b>model.json</b>(우리 반 티처블 머신 모델)에서 특징 부분만 꺼내 쓰고, 없으면 티처블 머신이 학습에 쓰는 기본 MobileNet(v2, 0.35)을 내려받아요. 둘 다 안 되면 그림을 작게 줄여 비교하는 간이 방식으로 점검해요. 내보낸 모델 파일이 있으면 여기서 고를 수 있어요.</p>
+      <div class="row"><input type="file" id="mFiles" multiple accept=".json,.bin"><span class="note">model.json · weights.bin 두 개를 함께 고르기</span></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>별명별 폴더로 내려받기</h2>
+    <div class="row">
+      <label class="row" style="gap:6px"><input type="checkbox" id="incCk" checked> ‘확인’ 사진도 넣기</label>
+      <span class="sp"></span>
+      <button id="dl" type="button" disabled>ZIP 내려받기</button>
+    </div>
+    <p class="note" style="margin:10px 0 0">ZIP을 풀면 별명마다 폴더가 있어요. 티처블 머신에서 클래스 이름을 별명으로 바꾸고 <b>업로드 → 파일에서 고르기</b>로 그 폴더의 그림을 모두 넣으면 돼요. 그림은 이미 224×224 정사각형이라 티처블 머신이 가운데를 자를 때 잘려 나가는 곳이 없어요. ‘점검표.csv’에 사진마다 판단과 이유가 적혀 있어요.</p>
+  </section>
+
+  <footer>사진은 이 기기 안에서만 처리돼요. 어디로도 보내거나 저장하지 않아요. (AI 특징 모델 파일만 내려받아요.)</footer>
+</main>
+
+<!-- 편집 창 -->
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="sheet">
+    <div class="row" style="margin-bottom:10px"><b id="edTitle">자르기 고치기</b><span class="sp"></span><button class="plain" id="edClose" type="button">닫기</button></div>
+    <div class="ed">
+      <div>
+        <div class="stage" id="stage"><canvas id="edCv"></canvas>
+          <div class="sq" id="sq" tabindex="0" aria-label="자를 칸. 끌어서 옮기고 오른쪽 아래 동그라미로 크기를 바꿔요. 화살표 키로도 옮겨요"><span class="tag">AI가 보는 224×224 칸</span><div class="h" id="sqH"></div></div>
+        </div>
+        <div class="tools">
+          <button class="ghost" id="edAuto" type="button">자동으로 다시 찾기</button>
+          <button class="ghost" id="edRot" type="button">↻ 90° 돌리기</button>
+          <button class="ghost" id="edMinus" type="button" aria-label="칸 작게">－</button>
+          <button class="ghost" id="edPlus" type="button" aria-label="칸 크게">＋</button>
+        </div>
+      </div>
+      <div>
+        <div class="pv">
+          <div><canvas id="pvRaw" width="224" height="224"></canvas><small>자른 사진</small></div>
+          <div><canvas id="pvPrep" width="224" height="224"></canvas><small>AI가 보는 그림</small></div>
+        </div>
+        <ul class="why" id="edWhy"></ul>
+        <div class="tools">
+          <button id="edInc" type="button">넣기</button>
+          <button class="plain" id="edPrev" type="button">◀ 이전</button>
+          <button class="plain" id="edNext" type="button">다음 ▶</button>
+        </div>
+        <p class="note" id="edNote" style="margin-top:8px">칸을 고치면 점검은 다시 해야 해요.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script>
+/* ↓ data.html · index.html과 똑같은 흑백 처리 (bin-v3) — 고칠 때는 세 파일을 함께 고친다 */
+/* =====================================================================
+   흑백 이진화 (bin-v3) — 글씨 획만 검정, 나머지는 모두 흰색
+   우유갑의 어두운 바탕, 얼룩, 그림자, 색 인쇄처럼 '글씨가 아닌데 어두운 것'은
+   흰색으로 보낸다.
+     ① 회색조 + 색의 진하기(채도) 구하기
+     ② 바탕 밝기 구하기: 최댓값 → 최솟값 필터(닫힘)로 가는 획만 지우고 살짝 흐리기
+     ③ 바탕으로 나눠 조명 기울기와 그림자를 평평하게 펴기
+     ④ 오츠(Otsu) 방법으로 '주변보다 어두운 곳'의 기준을 찾고,
+        이력 문턱(hysteresis): 충분히 진한 점에서 시작해 이어진 획만 남긴다
+        → 옅은 얼룩·연한 회색 자국은 시작점이 없어 사라진다
+     ⑤ 아주 어두운 곳 가운데 두꺼운 덩어리(우유갑 진한 면, 짙은 무늬)는 둘레까지 지우고,
+        가는 것(굵은 펜 글씨의 속)은 획으로 채운다
+     ⑥ 덩어리 검사: 너무 두꺼운 것, 속이 꽉 찬 큰 덩어리, 가장자리의 굵은 띠와
+        곧은 선, 아주 작은 티끌은 글씨가 아니므로 흰색
+     ⑦ 진하기 검사: 글씨보다 확실히 옅은 덩어리(우유갑 접힌 주름, 연한 긁힘)는 흰색
+   · 흰 여백(정사각형에 담을 때 생긴 것)은 빼고 사진 자리만 계산한다 (bin-v3).
+     가장자리 검사도 사진의 가장자리 기준: 위·아래나 양옆을 따라 길게 깔린 띠
+     (우유갑 밑면의 울퉁불퉁한 주름, 탁자 경계)는 흰색.
+   · 글씨가 남지 않으면 통째로 흰 그림 (빈 칸, '없음' 클래스용 사진).
+   · 이미 흑백인 그림은 ⑥ 덩어리 검사만 한다. 두 번 거쳐도 그림이 같다.
+   · 브라우저의 canvas filter 를 쓰지 않고 모두 숫자로 계산한다.
+     크롬·삼성 인터넷·사파리 어디서든 같은 사진이면 같은 흑백 그림이 나온다.
+   · 캔버스 크기에 맞춰 필터 크기를 정하므로 224·128·300 모두 쓸 수 있다.
+   ===================================================================== */
+const BIN_VERSION = "bin-v3";
+
+/* 한 줄씩 최댓값 필터 (획 지우기) */
+function __binMax1D(src, dst, w, h, r, horiz){
+  if(horiz){
+    for(let y=0;y<h;y++){
+      const row=y*w;
+      for(let x=0;x<w;x++){
+        let m=0; const a=Math.max(0,x-r), b=Math.min(w-1,x+r);
+        for(let k=a;k<=b;k++){ const v=src[row+k]; if(v>m) m=v; }
+        dst[row+x]=m;
+      }
+    }
+  }else{
+    for(let x=0;x<w;x++){
+      for(let y=0;y<h;y++){
+        let m=0; const a=Math.max(0,y-r), b=Math.min(h-1,y+r);
+        for(let k=a;k<=b;k++){ const v=src[k*w+x]; if(v>m) m=v; }
+        dst[y*w+x]=m;
+      }
+    }
+  }
+}
+
+/* 한 줄씩 최솟값 필터 (최댓값 필터와 짝: 큰 어두운 면의 경계를 제자리로) */
+function __binMin1D(src, dst, w, h, r, horiz){
+  if(horiz){
+    for(let y=0;y<h;y++){
+      const row=y*w;
+      for(let x=0;x<w;x++){
+        let m=255; const a=Math.max(0,x-r), b=Math.min(w-1,x+r);
+        for(let k=a;k<=b;k++){ const v=src[row+k]; if(v<m) m=v; }
+        dst[row+x]=m;
+      }
+    }
+  }else{
+    for(let x=0;x<w;x++){
+      for(let y=0;y<h;y++){
+        let m=255; const a=Math.max(0,y-r), b=Math.min(h-1,y+r);
+        for(let k=a;k<=b;k++){ const v=src[k*w+x]; if(v<m) m=v; }
+        dst[y*w+x]=m;
+      }
+    }
+  }
+}
+
+/* 한 줄씩 상자 흐림. 가장자리는 끝 픽셀을 늘려 쓴다 */
+function __binBox1D(src, dst, w, h, r, horiz){
+  const n = 2*r+1;
+  if(horiz){
+    for(let y=0;y<h;y++){
+      const row=y*w; let s=0;
+      for(let k=-r;k<=r;k++) s += src[row+Math.min(w-1,Math.max(0,k))];
+      for(let x=0;x<w;x++){
+        dst[row+x]=s/n;
+        s += src[row+Math.min(w-1,x+r+1)] - src[row+Math.max(0,x-r)];
+      }
+    }
+  }else{
+    for(let x=0;x<w;x++){
+      let s=0;
+      for(let k=-r;k<=r;k++) s += src[Math.min(h-1,Math.max(0,k))*w+x];
+      for(let y=0;y<h;y++){
+        dst[y*w+x]=s/n;
+        s += src[Math.min(h-1,y+r+1)*w+x] - src[Math.max(0,y-r)*w+x];
+      }
+    }
+  }
+}
+
+/* 오츠 방법: 두 무리(글씨/바탕)의 차이가 가장 커지는 기준값 */
+function __binOtsu(hist, total){
+  let sum=0; for(let t=0;t<256;t++) sum += t*hist[t];
+  let sumB=0, wB=0, best=-1, thr=128;
+  for(let t=0;t<256;t++){
+    wB += hist[t]; if(!wB) continue;
+    const wF = total-wB; if(!wF) break;
+    sumB += t*hist[t];
+    const mB = sumB/wB, mF = (sum-sumB)/wF;
+    const v = wB*wF*(mB-mF)*(mB-mF);
+    if(v>best){ best=v; thr=t; }
+  }
+  return thr;
+}
+
+/* 히스토그램에서 q(0~1) 위치의 값 */
+function __binPct(hist, total, q){
+  let acc=0; const goal=total*q;
+  for(let t=0;t<256;t++){ acc+=hist[t]; if(acc>=goal) return t; }
+  return 255;
+}
+
+/* 덩어리 검사: 글씨 획처럼 생기지 않은 덩어리를 지운다.
+   mask: 1=검정 후보. dark: 바탕까지 어두운 점(없으면 null). 제자리에서 고친다. */
+function __binClean(mask, dark, w, h, thickOnly, mRef){
+  const N=w*h, m=mRef||Math.min(w,h);
+  // 획 두께: 가장 가까운 흰 점까지 거리 (체스판 3-4 거리, 3으로 나누면 픽셀)
+  const dt = new Uint16Array(N);
+  for(let p=0;p<N;p++) dt[p] = mask[p] ? 65535 : 0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const p=y*w+x; if(!dt[p]) continue;
+    let v = dt[p];
+    if(x===0||y===0||x===w-1||y===h-1) v = Math.min(v, 3);
+    if(x>0) v=Math.min(v, dt[p-1]+3);
+    if(y>0){ v=Math.min(v, dt[p-w]+3); if(x>0) v=Math.min(v, dt[p-w-1]+4); if(x<w-1) v=Math.min(v, dt[p-w+1]+4); }
+    dt[p]=v;
+  }
+  for(let y=h-1;y>=0;y--) for(let x=w-1;x>=0;x--){
+    const p=y*w+x; if(!dt[p]) continue;
+    let v = dt[p];
+    if(x<w-1) v=Math.min(v, dt[p+1]+3);
+    if(y<h-1){ v=Math.min(v, dt[p+w]+3); if(x<w-1) v=Math.min(v, dt[p+w+1]+4); if(x>0) v=Math.min(v, dt[p+w-1]+4); }
+    dt[p]=v;
+  }
+  // 덩어리 나누기 (8방향으로 이어진 점끼리)
+  const lab = new Int32Array(N), stack = new Int32Array(N);
+  const minArea = Math.max(4, Math.round(N*0.00012));
+  const maxHalf = 0.08*m;           // 이보다 두꺼우면 획이 아니라 덩어리
+  const edgeHalf = 0.045*m;         // 가장자리에 붙은 굵은 띠
+  let id=0, kept=0;
+  for(let s=0;s<N;s++){
+    if(!mask[s] || lab[s]) continue;
+    id++; let sp=0; stack[sp++]=s; lab[s]=id;
+    let area=0, nDark=0, maxD=0, x0=w, x1=-1, y0=h, y1=-1, edge=false, eT=false, eB=false, eL=false, eR=false;
+    const members=[];
+    while(sp){
+      const p=stack[--sp]; members.push(p); area++;
+      const x=p%w, y=(p-x)/w;
+      if(dark && dark[p]) nDark++;
+      if(dt[p]>maxD) maxD=dt[p];
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(y===0) eT=true; if(y===h-1) eB=true; if(x===0) eL=true; if(x===w-1) eR=true;
+      if(eT||eB||eL||eR) edge=true;
+      for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue;
+        for(let dx=-1;dx<=1;dx++){ const xx=x+dx; if(xx<0||xx>=w) continue;
+          const q=yy*w+xx; if(mask[q] && !lab[q]){ lab[q]=id; stack[sp++]=q; } } }
+    }
+    const half = maxD/3, bw=x1-x0+1, bh=y1-y0+1, fill=area/(bw*bh);
+    if(thickOnly){                                        // 두꺼운 덩어리만 남기는 모드
+      const isThick = half > maxHalf || (area > 0.015*N && fill > 0.75 && half > 0.05*m);
+      if(!isThick){ for(const p of members) mask[p]=0; } else kept += area;
+      continue;
+    }
+    let drop =
+      area < minArea ||                                   // 티끌
+      half > maxHalf ||                                   // 너무 두꺼운 덩어리
+      area > 0.35*N ||                                    // 그림의 1/3이 넘는 덩어리
+      (nDark > 0.25*area) ||                              // 바탕이 어두운 곳에서 생긴 덩어리
+      (area > 0.015*N && fill > 0.75 && half > 0.05*m) ||  // 속이 꽉 찬 큰 덩어리(얼룩)
+      (edge && half > edgeHalf && area > 0.12*N) ||       // 가장자리의 굵은 띠
+      (edge && ((bw > 0.85*w && bh < 0.08*h) || (bh > 0.85*h && bw < 0.08*w))) || // 가장자리의 곧은 선
+      ((eT || eB) && bw > 0.6*w && bh < 0.3*h) ||        // 위·아래 가장자리를 따라 길게 깔린 띠(우유갑 밑면의 울퉁불퉁한 주름, 탁자 경계)
+      ((eL || eR) && bh > 0.6*h && bw < 0.3*w);          // 왼쪽·오른쪽 가장자리를 따라 길게 선 띠
+    if(drop){ for(const p of members) mask[p]=0; }
+    else kept += area;
+  }
+  return kept;
+}
+
+/* 진하기 검사: 남은 덩어리 가운데 글씨보다 확실히 옅은 것(우유갑 접힌 주름, 연한 긁힘)을 지운다.
+   기준 = 가장 진한 덩어리부터 잉크 넓이의 절반을 채울 때까지의 평균 진하기.
+   그보다 (기준값과의 거리의 55% 넘게) 옅으면 글씨가 아니다. 연필 글씨만 있는 사진은 연필 자신이 기준이 된다. */
+function __binContrast(mask, flat, w, h, thr){
+  const N=w*h, lab=new Int32Array(N), stack=new Int32Array(N);
+  const comps=[]; let id=0, total=0;
+  for(let s0=0;s0<N;s0++){
+    if(!mask[s0] || lab[s0]) continue;
+    id++; let sp=0; stack[sp++]=s0; lab[s0]=id;
+    let area=0, sum=0; const members=[];
+    while(sp){
+      const p=stack[--sp]; members.push(p); area++; sum+=flat[p];
+      const x=p%w, y=(p-x)/w;
+      for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue;
+        for(let dx=-1;dx<=1;dx++){ const xx=x+dx; if(xx<0||xx>=w) continue;
+          const q=yy*w+xx; if(mask[q] && !lab[q]){ lab[q]=id; stack[sp++]=q; } } }
+    }
+    comps.push({area, mean:sum/area, members}); total+=area;
+  }
+  if(comps.length < 2) return total;
+  const byDark = comps.slice().sort((a,b)=>a.mean-b.mean);
+  let acc=0, wsum=0;
+  for(const c of byDark){ acc+=c.area; wsum+=c.area*c.mean; if(acc>=total*0.5) break; }
+  const ref = wsum/acc, cut = ref + 0.55*Math.max(0, thr-ref);
+  let kept=0;
+  for(const c of comps){
+    if(c.mean > cut){ for(const p of c.members) mask[p]=0; }
+    else kept+=c.area;
+  }
+  return kept;
+}
+
+/* 흑백의 핵심: d(RGBA) 가운데 (rx,ry,w,h) 사진 자리만 보고 ink(1=검정)를 채운다.
+   mRef = 캔버스 한 변(획 두께·필터 크기의 기준) */
+function __binCore(d, stride, rx, ry, w, h, mRef, ink){
+  const N = w*h;
+
+  // ① 회색조와 채도 (투명한 곳은 흰 바탕으로 본다)
+  const g = new Float32Array(N), chroma = new Uint8Array(N);
+  let twoTone = true;
+  for(let p=0;p<N;p++){
+    const x = p%w, y = (p-x)/w, i = ((ry+y)*stride + rx + x)*4;
+    const a = d[i+3]/255;
+    const r = d[i]*a+255*(1-a), gg = d[i+1]*a+255*(1-a), b = d[i+2]*a+255*(1-a);
+    const v = r*0.299 + gg*0.587 + b*0.114;
+    g[p] = v;
+    chroma[p] = Math.max(r,gg,b) - Math.min(r,gg,b);
+    if(twoTone && !(v<0.5 || v>254.5)) twoTone = false;
+  }
+  let info = { threshold:128, contrast:0, ink:0, blank:true };
+
+  if(twoTone){
+    // 이미 흑백: 검은 점에 덩어리 검사만
+    for(let p=0;p<N;p++) ink[p] = g[p]<0.5 ? 1 : 0;
+    const kept = __binClean(ink, null, w, h, false, mRef);
+    info = { threshold:128, contrast:255, ink:kept/N, blank:kept/N < 0.002 };
+  }else{
+    // ② 바탕 밝기
+    const s = mRef/224;
+    // 닫힘(최댓값 → 최솟값): 가는 획은 지워지고, 그림자·진한 면의 경계는 제자리에 남는다
+    const rMax = Math.max(3, Math.round(14*s)), rBox = Math.max(1, Math.round(3*s));
+    const t1 = new Float32Array(N), bg = new Float32Array(N);
+    __binMax1D(g, t1, w, h, rMax, true);  __binMax1D(t1, bg, w, h, rMax, false);
+    __binMin1D(bg, t1, w, h, rMax, true); __binMin1D(t1, bg, w, h, rMax, false);
+    __binBox1D(bg, t1, w, h, rBox, true); __binBox1D(t1, bg, w, h, rBox, false);
+
+    // 종이(가장 밝은 바탕) 밝기
+    const hb = new Uint32Array(256);
+    for(let p=0;p<N;p++) hb[Math.min(255, Math.round(bg[p]))]++;
+    const paper = Math.max(1, __binPct(hb, N, 0.95));
+
+    if(paper >= 60){
+      // ③ 평평하게 펴기
+      const flat = new Uint8Array(N), use = new Uint8Array(N), R = new Uint8Array(N);
+      const hist = new Uint32Array(256); let nUse = 0;
+      for(let p=0;p<N;p++){
+        const v = Math.max(0, Math.min(255, Math.round(g[p]/(bg[p]+1)*255)));
+        flat[p] = v;
+        const mx = Math.max(1, g[p] + chroma[p]);                // 대략 가장 밝은 색 성분
+        const lightColor = chroma[p]/mx > 0.25 && g[p] > 0.35*paper;  // 색이 있고 아주 진하지 않은 것: 인쇄·색 얼룩
+        if(!lightColor){ use[p]=1; hist[v]++; nUse++; }
+        R[p] = (!lightColor && g[p] < 0.5*paper) ? 1 : 0;          // 아주 어두운 점
+      }
+
+      // ④ 기준값과 이력 문턱
+      if(nUse > N*0.05){
+        const thr = Math.min(__binOtsu(hist, nUse), 225);
+        let nB=0, sB=0, sF=0;
+        for(let t=0;t<256;t++){ if(t<thr){ nB+=hist[t]; sB+=t*hist[t]; } else sF+=t*hist[t]; }
+        const mB = nB ? sB/nB : 255, mF = (nUse-nB) ? sF/(nUse-nB) : 255;
+        const contrast = mF - mB;
+        const low = mB + (thr - mB)*0.5;       // 시작점이 되려면 이만큼 진해야 한다
+        const gCut = 0.65*paper;               // 그리고 종이보다 확실히 어두워야 한다
+        info.threshold = thr; info.contrast = Math.round(contrast);
+        if(contrast >= 40){
+          const stack = new Int32Array(N); let sp = 0;
+          for(let p=0;p<N;p++){
+            if(use[p] && flat[p] < low && g[p] < gCut){ ink[p]=1; stack[sp++]=p; }
+          }
+          while(sp){                              // 시작점에서 이어진 획만 키운다
+            const p = stack[--sp], x = p%w, y = (p-x)/w;
+            for(let dy=-1;dy<=1;dy++){ const yy=y+dy; if(yy<0||yy>=h) continue;
+              for(let dx=-1;dx<=1;dx++){ const xx=x+dx; if(xx<0||xx>=w) continue;
+                const q=yy*w+xx;
+                if(!ink[q] && use[q] && flat[q] < thr){ ink[q]=1; stack[sp++]=q; } } }
+          }
+          // ⑤ 아주 어두운 점 가운데 두꺼운 덩어리(우유갑 진한 면, 짙은 무늬)는
+          //    그 둘레까지 흰색으로, 가는 것(굵은 펜 글씨 속)은 검정으로
+          const thick = new Uint8Array(N);
+          for(let p=0;p<N;p++) thick[p]=R[p];
+          __binClean(thick, null, w, h, true, mRef);    // true: 두꺼운 덩어리만 남긴다
+          const rd = Math.max(2, Math.round(3*s));
+          const near = new Uint8Array(N), tmp = new Uint8Array(N);
+          for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let v=0; const a=Math.max(0,x-rd), b=Math.min(w-1,x+rd);
+            for(let k=a;k<=b && !v;k++) v=thick[y*w+k]; tmp[y*w+x]=v; }
+          for(let x=0;x<w;x++) for(let y=0;y<h;y++){ let v=0; const a=Math.max(0,y-rd), b=Math.min(h-1,y+rd);
+            for(let k=a;k<=b && !v;k++) v=tmp[k*w+x]; near[y*w+x]=v; }
+          for(let p=0;p<N;p++){
+            if(R[p]) ink[p]=1;
+            if(near[p]) ink[p]=0;
+          }
+          // ⑥ 덩어리 검사
+          __binClean(ink, null, w, h, false, mRef);
+          const kept = __binContrast(ink, flat, w, h, thr);   // ⑦ 글씨보다 확실히 옅은 덩어리(주름·긁힘) 지우기
+          info.ink = kept/N; info.blank = kept/N < 0.002;
+        }
+      }
+    }
+    if(info.blank) ink.fill(0);
+  }
+
+  return info;
+}
+
+/* 캔버스를 제자리에서 흑백으로 바꾼다. 돌려주는 값은 살펴보기용 정보.
+   rect = 흰 여백을 뺀 실제 사진 자리 {x,y,w,h}. 없으면 cv.__rect(fitSquare가 적어 둠), 그것도 없으면 캔버스 전체.
+   여백은 계산에 넣지 않는다: 여백의 순백이 바탕 밝기를 끌어올려 사진 가장자리의
+   회색(우유갑 밑면 주름, 그림자)을 글씨로 잘못 보는 일을 막고, 가장자리 검사도 사진의 가장자리에서 한다. */
+function binarizeCanvas(cv, rect){
+  const W = cv.width, H = cv.height;
+  const ctx = cv.getContext("2d", {willReadFrequently:true});
+  const im = ctx.getImageData(0,0,W,H), d = im.data;
+  const given = rect && rect.rect ? rect.rect : rect;          // {rect:{…}} 꼴로 줘도 된다
+  const r = given || cv.__rect || {x:0, y:0, w:W, h:H};
+  let x0 = Math.max(0, Math.ceil(r.x - 0.01)), y0 = Math.max(0, Math.ceil(r.y - 0.01));
+  let x1 = Math.min(W, Math.floor(r.x + r.w + 0.01)), y1 = Math.min(H, Math.floor(r.y + r.h + 0.01));
+  if(x1 - x0 < 8 || y1 - y0 < 8){ x0 = 0; y0 = 0; x1 = W; y1 = H; }
+  const w = x1 - x0, h = y1 - y0;
+  const ink = new Uint8Array(w*h);
+  const info = __binCore(d, W, x0, y0, w, h, Math.min(W,H), ink);
+  // 사진 자리 밖은 흰색, 안은 ink 대로
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const i = (y*W+x)*4;
+    const inside = x>=x0 && x<x1 && y>=y0 && y<y1;
+    const v = inside && ink[(y-y0)*w + (x-x0)] ? 0 : 255;
+    d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);
+  info.ink = info.ink * (w*h) / (W*H);       // 캔버스 전체에 대한 비율로 돌려준다
+  return info;
+}
+</script>
+<script>
+/* ↓ data.html과 같은 ZIP 만들기 (압축 없이 담기) */
+const CRC = (()=>{ const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; }
+  return t; })();
+function crc32(u8){ let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c = CRC[(c^u8[i])&0xFF] ^ (c>>>8);
+  return (c^0xFFFFFFFF)>>>0; }
+
+function makeZip(files){ // [{name, data:Uint8Array}]
+  const enc = new TextEncoder();
+  const chunks=[], central=[];
+  let offset=0;
+  for(const f of files){
+    const name = enc.encode(f.name);
+    const crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,0,true); lh.setUint16(10,0,true); lh.setUint16(12,0,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,size,true); lh.setUint32(22,size,true);
+    lh.setUint16(26,name.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer), name, f.data);
+
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true);
+    ch.setUint16(12,0,true); ch.setUint16(14,0,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,size,true); ch.setUint32(24,size,true);
+    ch.setUint16(28,name.length,true); ch.setUint16(30,0,true); ch.setUint16(32,0,true);
+    ch.setUint16(34,0,true); ch.setUint16(36,0,true); ch.setUint32(38,0,true);
+    ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  let cdSize=0; central.forEach(c=>cdSize+=c.length);
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true); eo.setUint16(4,0,true); eo.setUint16(6,0,true);
+  eo.setUint16(8,files.length,true); eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cdSize,true); eo.setUint32(16,offset,true); eo.setUint16(20,0,true);
+  return new Blob([...chunks, ...central, new Uint8Array(eo.buffer)], {type:'application/zip'});
+}
+</script>
+<script>
+"use strict";
+const $ = (id)=>document.getElementById(id);
+const OUT = 224;
+const WORK_MAX = 1200;          // 자르기에 쓰는 사진의 긴 변
+const FIND_MAX = 480;           // 글씨 찾기에 쓰는 작은 사진의 긴 변
+const BASE_MOBILENET = "https://storage.googleapis.com/teachable-machine-models/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_0.35_224_no_top/model.json";
+
+let classes = [];               // {id, name, items:[]}
+let nextId = 1, nextCls = 1;
+let checked = false, filter = "all";
+let feat = null;                // {kind, label, fn}
+
+/* ===================================================================
+   1. 사진 읽기 · 돌리기 · 줄이기
+   =================================================================== */
+async function decode(blob){
+  try{ return await createImageBitmap(blob, {imageOrientation:"from-image"}); }
+  catch(e){
+    const url = URL.createObjectURL(blob);
+    try{ const im = new Image(); im.src = url; await im.decode(); return im; }
+    finally{ setTimeout(()=>URL.revokeObjectURL(url), 1000); }
+  }
+}
+function toCanvas(src, maxSide, rot){
+  const sw = src.width, sh = src.height;
+  const k = Math.min(1, maxSide/Math.max(sw,sh));
+  const w = Math.round(sw*k), h = Math.round(sh*k);
+  const r = ((rot||0)%360+360)%360, side = (r===90||r===270);
+  const c = document.createElement("canvas");
+  c.width = side ? h : w; c.height = side ? w : h;
+  const x = c.getContext("2d", {willReadFrequently:true});
+  x.imageSmoothingQuality = "high";
+  x.translate(c.width/2, c.height/2); x.rotate(r*Math.PI/180);
+  x.drawImage(src, -w/2, -h/2, w, h);
+  return c;
+}
+async function workCanvas(item){
+  const bm = await decode(item.blob);
+  const c = toCanvas(bm, WORK_MAX, item.rot);
+  if(bm.close) bm.close();
+  return c;
+}
+
+/* ===================================================================
+   2. 글씨 자리 자동 찾기
+   - 바탕(종이·우유갑)의 밝기를 크게 흐린 그림으로 어림해 나눠서 그림자를 편다
+   - 바탕보다 어두운 점을 오츠 방법으로 골라 덩어리로 나눈다
+   - 너무 큰 덩어리(테두리·그림자·탁자), 가장자리에 붙은 큰 덩어리, 꽉 찬 덩어리, 티끌은 뺀다
+   - 가까운 덩어리를 묶어 낱말로 보고, 크고 가운데에 가까운 묶음을 고른다
+   - 그 묶음이 칸 너비의 frac 만큼 차도록 정사각형을 잡는다
+   =================================================================== */
+function boxBlur(src, w, h, r){
+  const tmp = new Float32Array(w*h), out = new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    let s=0; const o=y*w;
+    for(let x=-r;x<=r;x++) s += src[o+Math.min(w-1,Math.max(0,x))];
+    for(let x=0;x<w;x++){ tmp[o+x]=s/(2*r+1); s += src[o+Math.min(w-1,x+r+1)] - src[o+Math.max(0,x-r)]; }
+  }
+  for(let x=0;x<w;x++){
+    let s=0;
+    for(let y=-r;y<=r;y++) s += tmp[Math.min(h-1,Math.max(0,y))*w+x];
+    for(let y=0;y<h;y++){ out[y*w+x]=s/(2*r+1); s += tmp[Math.min(h-1,y+r+1)*w+x] - tmp[Math.max(0,y-r)*w+x]; }
+  }
+  return out;
+}
+function maxFilter(src, w, h, r){
+  const tmp = new Float32Array(w*h), out = new Float32Array(w*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let m=0; for(let k=Math.max(0,x-r); k<=Math.min(w-1,x+r); k++){ const v=src[y*w+k]; if(v>m) m=v; } tmp[y*w+x]=m; }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let m=0; for(let k=Math.max(0,y-r); k<=Math.min(h-1,y+r); k++){ const v=tmp[k*w+x]; if(v>m) m=v; } out[y*w+x]=m; }
+  return out;
+}
+function otsuF(vals, lo, hi){
+  const B=128, hist=new Float64Array(B); let n=0;
+  for(const v of vals){ if(v<lo) continue; const b=Math.min(B-1, Math.floor((Math.min(v,hi)-lo)/(hi-lo)*B)); hist[b]++; n++; }
+  if(!n) return lo+(hi-lo)/2;
+  let sum=0; for(let i=0;i<B;i++) sum+=i*hist[i];
+  let sB=0,wB=0,best=0,thr=0;
+  for(let i=0;i<B;i++){ wB+=hist[i]; if(!wB) continue; const wF=n-wB; if(!wF) break;
+    sB+=i*hist[i]; const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF);
+    if(v>best){ best=v; thr=i; } }
+  return lo + (thr+0.5)/B*(hi-lo);
+}
+function findInk(work, frac){
+  const k0 = Math.min(1, FIND_MAX/Math.max(work.width, work.height));
+  const W = Math.max(8, Math.round(work.width*k0)), H = Math.max(8, Math.round(work.height*k0));
+  const c = document.createElement("canvas"); c.width=W; c.height=H;
+  const x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(work,0,0,W,H);
+  const d = x.getImageData(0,0,W,H).data, N=W*H;
+  const g = new Float32Array(N);
+  for(let i=0;i<N;i++) g[i] = d[i*4]*0.299 + d[i*4+1]*0.587 + d[i*4+2]*0.114 + 1;
+  const m = Math.min(W,H);
+  const bg = boxBlur(maxFilter(g, W, H, Math.max(2, Math.round(m/45))), W, H, Math.max(3, Math.round(m/14)));
+  const dark = new Float32Array(N);
+  for(let i=0;i<N;i++) dark[i] = Math.max(0, 1 - g[i]/bg[i]);
+  const thr = Math.min(0.45, Math.max(0.10, otsuF(dark, 0.03, 0.8)));
+  const mask = new Uint8Array(N); for(let i=0;i<N;i++) mask[i] = dark[i] > thr ? 1 : 0;
+
+  // 덩어리 나누기
+  const lab = new Int32Array(N), comps = [], st = new Int32Array(N);
+  for(let i=0;i<N;i++){
+    if(!mask[i] || lab[i]) continue;
+    const id = comps.length+1; let sp=0; st[sp++]=i; lab[i]=id;
+    let a=0, x0=W, x1=0, y0=H, y1=0, sumD=0;
+    while(sp){
+      const p=st[--sp], px=p%W, py=(p-px)/W; a++; sumD+=dark[p];
+      if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+        const nx=px+dx, ny=py+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue;
+        const q=ny*W+nx; if(mask[q] && !lab[q]){ lab[q]=id; st[sp++]=q; }
+      }
+    }
+    comps.push({x0,x1,y0,y1,a,dk:sumD/a});
+  }
+  const minA = Math.max(5, N*0.00004);
+  const keep = comps.filter(o=>{
+    const bw=o.x1-o.x0+1, bh=o.y1-o.y0+1, fill=o.a/(bw*bh);
+    const touch = o.x0<=1 || o.y0<=1 || o.x1>=W-2 || o.y1>=H-2;
+    if(o.a < minA) return false;
+    if(bw > 0.72*W || bh > 0.72*H) return false;                  // 테두리·그림자·탁자 경계
+    if(touch && (bw > 0.25*W || bh > 0.25*H)) return false;       // 가장자리에 붙은 큰 것
+    if(fill > 0.72 && Math.min(bw,bh) > 0.05*m) return false;      // 속이 꽉 찬 두꺼운 덩어리 (곧은 획 하나는 얇아서 남는다)
+    if(Math.max(bw,bh) > 12*Math.min(bw,bh) && Math.max(bw,bh) > 0.3*m) return false;  // 긴 곧은 선
+    return true;
+  });
+  if(!keep.length) return {found:false, conf:0, groups:0, box:centerBox(work.width, work.height, 0.8)};
+
+  // 낱말로 묶기
+  // 글자 높이(큰 덩어리 쪽 75% 지점)를 기준으로, 옆으로는 글자 높이만큼 · 위아래로는 절반만큼 떨어진 것까지 한 낱말로 본다
+  const hs = keep.map(o=>o.y1-o.y0+1).sort((a,b)=>a-b);
+  const refH = hs[Math.min(hs.length-1, Math.floor(hs.length*0.75))];
+  const gx = Math.max(3, Math.round(refH*1.0)), gy = Math.max(2, Math.round(refH*0.5));
+  const par = keep.map((_,i)=>i);
+  const fnd = i=>{ while(par[i]!==i){ par[i]=par[par[i]]; i=par[i]; } return i; };
+  for(let i=0;i<keep.length;i++) for(let j=i+1;j<keep.length;j++){
+    const A=keep[i], B=keep[j];
+    if(A.x0-gx <= B.x1 && B.x0-gx <= A.x1 && A.y0-gy <= B.y1 && B.y0-gy <= A.y1) par[fnd(i)] = fnd(j);
+  }
+  const gm = new Map();
+  keep.forEach((o,i)=>{ const r=fnd(i); const g0=gm.get(r)||{x0:W,x1:0,y0:H,y1:0,a:0,n:0};
+    g0.x0=Math.min(g0.x0,o.x0); g0.x1=Math.max(g0.x1,o.x1); g0.y0=Math.min(g0.y0,o.y0); g0.y1=Math.max(g0.y1,o.y1);
+    g0.a+=o.a; g0.n++; gm.set(r,g0); });
+  const half = Math.hypot(W,H)/2;
+  const groups = [...gm.values()].map(g0=>{
+    const cx=(g0.x0+g0.x1)/2, cy=(g0.y0+g0.y1)/2;
+    const cen = 1 - 0.6*Math.hypot(cx-W/2, cy-H/2)/half;
+    return {...g0, score: g0.a*cen*(g0.n>1 ? 1.15 : 1)};
+  }).sort((a,b)=>b.score-a.score);
+  const best = groups[0];
+  const rivals = groups.slice(1).filter(g0=>g0.score > best.score*0.5).length;
+  const conf = best.score / groups.reduce((s,g0)=>s+g0.score, 0);
+
+  // 정사각형 잡기 (원래 사진 좌표)
+  const s = 1/k0;
+  const pad = 2;                                  // 작은 그림에서 잰 테두리가 획 끝을 놓치지 않게 조금 넓힌다
+  const bw=(best.x1-best.x0+1+2*pad)*s, bh=(best.y1-best.y0+1+2*pad)*s;
+  const cx=(best.x0+best.x1+1)/2*s, cy=(best.y0+best.y1+1)/2*s;
+  let side = Math.max(bw, bh)/frac;
+  side = Math.max(side, 0.12*Math.min(work.width, work.height));
+  return {found:true, conf, groups:groups.length, rivals, box:fitBox(cx-side/2, cy-side/2, side, work.width, work.height)};
+}
+function centerBox(W,H,f){ const s=Math.min(W,H)*f; return {x:(W-s)/2, y:(H-s)/2, s}; }
+function fitBox(x, y, s, W, H){
+  s = Math.min(s, W, H);
+  x = Math.max(0, Math.min(W-s, x)); y = Math.max(0, Math.min(H-s, y));
+  return {x, y, s};
+}
+
+/* ===================================================================
+   3. 자르기 → 224×224 → 학생 화면과 같은 흑백(bin-v3)
+   =================================================================== */
+function cropTo224(work, b){
+  const raw = document.createElement("canvas"); raw.width = raw.height = OUT;
+  const rx = raw.getContext("2d", {willReadFrequently:true});
+  rx.imageSmoothingQuality = "high";
+  rx.fillStyle="#fff"; rx.fillRect(0,0,OUT,OUT);
+  rx.drawImage(work, b.x, b.y, b.s, b.s, 0, 0, OUT, OUT);
+  const prep = document.createElement("canvas"); prep.width = prep.height = OUT;
+  prep.getContext("2d", {willReadFrequently:true}).drawImage(raw,0,0);
+  const info = binarizeCanvas(prep);
+  return {raw, prep, info};
+}
+function thumbURL(cv){ return cv.toDataURL("image/png"); }
+
+/* ===================================================================
+   4. 사진 한 장 처리
+   =================================================================== */
+async function processItem(item, keepBox){
+  const work = await workCanvas(item);
+  item.W = work.width; item.H = work.height;
+  if(!keepBox || !item.box){
+    const f = findInk(work, parseFloat($("frac").value));
+    item.box = f.box; item.find = f;
+  }else{
+    item.box = fitBox(item.box.x, item.box.y, item.box.s, item.W, item.H);
+  }
+  const r = cropTo224(work, item.box);
+  item.raw = r.raw; item.prep = r.prep; item.info = r.info;
+  item.url = thumbURL(r.prep);
+  item.metrics = measure(r.raw, r.prep, r.info);
+  item.verdict = null; item.reasons = []; item.include = item.userInc !== undefined ? item.userInc : true; item.manual = item.manual || false;
+  return work;
+}
+
+/* ===================================================================
+   5. 사진 품질 재기 (모델 없이)
+   =================================================================== */
+function measure(raw, prep, info){
+  const pd = prep.getContext("2d",{willReadFrequently:true}).getImageData(0,0,OUT,OUT).data;
+  let n=0, x0=OUT, x1=-1, y0=OUT, y1=-1, edge=0, sx=0, sy=0;
+  for(let y=0;y<OUT;y++) for(let x=0;x<OUT;x++){
+    if(pd[(y*OUT+x)*4] < 128){ n++; sx+=x; sy+=y;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x<3||y<3||x>=OUT-3||y>=OUT-3) edge++; }
+  }
+  const rd = raw.getContext("2d",{willReadFrequently:true}).getImageData(0,0,OUT,OUT).data;
+  const g = new Float32Array(OUT*OUT), hist = new Uint32Array(256);
+  for(let i=0;i<OUT*OUT;i++){ const v = rd[i*4]*0.299+rd[i*4+1]*0.587+rd[i*4+2]*0.114; g[i]=v; hist[v|0]++; }
+  const pct = q=>{ let a=0; const t=q*OUT*OUT; for(let i=0;i<256;i++){ a+=hist[i]; if(a>=t) return i; } return 255; };
+  const contrast = pct(0.97) - pct(0.03);
+  let s=0, s2=0, cnt=0;
+  for(let y=1;y<OUT-1;y++) for(let x=1;x<OUT-1;x++){
+    const i=y*OUT+x, l = 4*g[i]-g[i-1]-g[i+1]-g[i-OUT]-g[i+OUT];
+    s+=l; s2+=l*l; cnt++; }
+  const lapSd = Math.sqrt(Math.max(0, s2/cnt - (s/cnt)*(s/cnt)));
+  return {
+    ink: n/(OUT*OUT), blank: !!info.blank || n < OUT*OUT*0.003,
+    bw: n ? (x1-x0+1)/OUT : 0, bh: n ? (y1-y0+1)/OUT : 0,
+    cx: n ? sx/n/OUT : 0.5, cy: n ? sy/n/OUT : 0.5,
+    edge, contrast, sharp: lapSd/Math.max(20, contrast)
+  };
+}
+
+/* ===================================================================
+   6. 특징 뽑기 — 티처블 머신과 같은 MobileNet
+   capture(): 가운데 정사각형 → 224 → 값/127 − 1 → 특징 모델
+   =================================================================== */
+async function loadFeature(){
+  if(feat) return feat;
+  if(window.tf){
+    // ① 같은 폴더의 우리 반 모델: 첫 층 = 잘라 낸 MobileNet + 평균 → 특징
+    try{
+      const m = await tf.loadLayersModel("./model.json");
+      feat = fromTM(m, "같은 폴더의 우리 반 티처블 머신 모델(model.json)의 특징 부분");
+      return feat;
+    }catch(e){ /* 다음 방법 */ }
+    // ② 티처블 머신이 학습에 쓰는 기본 MobileNet v2 (alpha 0.35, out_relu)
+    try{
+      const base = await tf.loadLayersModel(BASE_MOBILENET);
+      const trunc = tf.model({inputs: base.inputs, outputs: base.getLayer("out_relu").output});
+      feat = {kind:"mobilenet", label:"티처블 머신 기본 MobileNet v2(0.35)", fn: t => tf.mean(trunc.predict(t), [1,2])};
+      return feat;
+    }catch(e){ /* 다음 방법 */ }
+  }
+  feat = {kind:"pixel", label:"간이 비교(AI 모델을 불러오지 못해 그림을 32×32로 줄여 비교)", fn:null};
+  return feat;
+}
+function fromTM(m, label){
+  let sub;
+  try{ sub = tf.model({inputs: m.inputs, outputs: m.layers[0].output}); }
+  catch(e){ sub = m.layers[0]; }
+  return {kind:"mobilenet", label, fn: t => { const o = sub.predict(t); return o.shape.length === 4 ? tf.mean(o,[1,2]) : o; }};
+}
+$("mFiles").addEventListener("change", async e=>{
+  const fs = [...e.target.files];
+  const j = fs.find(f=>/\.json$/i.test(f.name)), w = fs.filter(f=>/\.bin$/i.test(f.name));
+  if(!j || !w.length || !window.tf){ $("srcT").textContent = "model.json과 weights.bin을 함께 골라 주세요."; return; }
+  try{
+    const m = await tf.loadLayersModel(tf.io.browserFiles([j, ...w]));
+    feat = fromTM(m, "고른 모델 파일(" + j.name + ")의 특징 부분");
+    $("srcT").textContent = "특징 모델: " + feat.label + " — 점검하기를 다시 눌러 주세요.";
+    markDirty();
+  }catch(err){ $("srcT").textContent = "모델 파일을 읽지 못했어요: " + (err && err.message || err); }
+});
+function embed(item){
+  if(feat.kind === "mobilenet"){
+    return tf.tidy(()=>{
+      const t = tf.browser.fromPixels(item.prep).toFloat().div(tf.scalar(127)).sub(tf.scalar(1)).expandDims(0);
+      return normalize(feat.fn(t).dataSync());
+    });
+  }
+  return pixVec(item);
+}
+/* 흑백 그림을 32×32 회색으로 줄여 평균을 뺀 벡터 (모양이 거의 같은지 볼 때) */
+function pixVec(item){
+  const c = document.createElement("canvas"); c.width=c.height=32;
+  const x = c.getContext("2d",{willReadFrequently:true}); x.imageSmoothingQuality="high"; x.drawImage(item.prep,0,0,32,32);
+  const d = x.getImageData(0,0,32,32).data, v = new Float32Array(1024);
+  let mean=0; for(let i=0;i<1024;i++){ v[i]=1-d[i*4]/255; mean+=v[i]; } mean/=1024;
+  for(let i=0;i<1024;i++) v[i]-=mean;
+  return normalize(v);
+}
+function normalize(a){ let s=0; for(const v of a) s+=v*v; s=Math.sqrt(s)||1; const o=new Float32Array(a.length); for(let i=0;i<a.length;i++) o[i]=a[i]/s; return o; }
+function dot(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
+function pixHash(cv){
+  const d = cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,OUT,OUT).data;
+  let h = 2166136261>>>0; for(let i=0;i<d.length;i+=16){ h ^= d[i]; h = Math.imul(h, 16777619)>>>0; } return h;
+}
+
+/* ===================================================================
+   7. 1차 점검
+   =================================================================== */
+const LV = {ok:0, ck:1, no:2};
+function addR(it, lv, text){ it.reasons.push({lv, text}); if(LV[lv] > LV[it.verdict||"ok"]) it.verdict = lv; }
+
+async function runCheck(){
+  const all = classes.flatMap(c=>c.items.map(it=>({it, c})));
+  if(!all.length) return;
+  $("check").disabled = true; $("checkT").textContent = "AI 특징 모델을 준비하는 중…";
+  await loadFeature();
+  $("srcT").textContent = "특징 모델: " + feat.label;
+  const dupT = feat.kind === "mobilenet" ? 0.97 : 0.97;
+
+  // ① 사진마다 규칙
+  for(const {it} of all){
+    it.verdict = "ok"; it.reasons = [];
+    const m = it.metrics;
+    if(m.blank){ addR(it,"no","글씨가 거의 없어요. 다른 사진이거나 자리를 잘못 찾았어요."); continue; }
+    if(m.ink > 0.30) addR(it,"no","검은 부분이 너무 많아요("+Math.round(m.ink*100)+"%). 그림자·배경이 글씨로 남았어요.");
+    else if(m.ink > 0.18) addR(it,"ck","검은 부분이 많아요("+Math.round(m.ink*100)+"%). 글씨 말고 다른 것이 남았는지 보세요.");
+    if(m.edge > 60) addR(it,"no","글씨가 칸 가장자리에 걸려 잘렸어요.");
+    else if(m.edge > 12) addR(it,"ck","글씨가 칸 가장자리에 닿아요. 잘렸는지 보세요.");
+    const big = Math.max(m.bw, m.bh);
+    if(big < 0.45) addR(it,"ck","글씨가 작아요(칸 너비의 "+Math.round(big*100)+"%). 학습지 칸보다 작게 보여요.");
+    if(Math.abs(m.cx-0.5) > 0.18 || Math.abs(m.cy-0.5) > 0.18) addR(it,"ck","글씨가 가운데에서 많이 벗어났어요.");
+    if(m.contrast < 45) addR(it,"ck","사진이 흐리거나 어두워 글씨와 바탕 차이가 작아요.");
+    else if(m.sharp < 0.10) addR(it,"ck", Math.max(m.bw,m.bh) > 0 && it.box && it.box.s < 160 ? "글씨가 작게 찍혀 흐릿해요. 더 가까이서 찍으면 좋아요." : "초점이 흐려 보여요.");
+    if(it.find && !it.manual){
+      if(!it.find.found) addR(it,"ck","글씨 자리를 찾지 못해 가운데를 잘랐어요. 눌러서 위치를 맞춰 주세요.");
+      else if(it.find.rivals > 0) addR(it,"ck","글씨처럼 보이는 덩어리가 여러 곳이라 자동 위치가 틀렸을 수 있어요.");
+    }
+  }
+  // ② 특징 뽑기
+  $("checkT").textContent = "AI 눈으로 보는 중… 0/" + all.length;
+  for(let i=0;i<all.length;i++){
+    const it = all[i].it;
+    it.vec = it.metrics.blank ? null : embed(it);
+    it.pix = it.metrics.blank ? null : pixVec(it);
+    it.hash = pixHash(it.prep);
+    it.dupOf = null;
+    if(i % 6 === 5){ $("checkT").textContent = "AI 눈으로 보는 중… " + (i+1) + "/" + all.length; await tick(); }
+  }
+  const live = all.filter(o=>o.it.vec);
+  // 모든 사진에 같이 들어 있는 부분(흰 바탕에 검은 획이라는 공통점)을 빼야 서로의 차이가 드러난다
+  if(live.length >= 3){
+    const D = live[0].it.vec.length, mean = new Float32Array(D);
+    for(const o of live) for(let k=0;k<D;k++) mean[k] += o.it.vec[k]/live.length;
+    for(const o of live){ const v = new Float32Array(D); for(let k=0;k<D;k++) v[k] = o.it.vec[k]-mean[k]; o.it.vec = normalize(v); }
+  }
+  // ③ 겹치는 사진: 똑같은 파일이거나, AI 특징과 그림 모양이 둘 다 거의 같을 때
+  const seenHash = new Map();
+  for(let i=0;i<live.length;i++){
+    const a = live[i];
+    const h = seenHash.get(a.it.hash);
+    if(h){ addR(a.it,"no","똑같은 사진이 이미 있어요("+h.c.name+" "+h.it.no+"번)."); a.it.dupOf = h.it; continue; }
+    seenHash.set(a.it.hash, a);
+    for(let j=0;j<i;j++){
+      const b = live[j]; if(b.it.dupOf) continue;
+      const same = feat.kind === "mobilenet"
+        ? dot(a.it.vec, b.it.vec) >= dupT && dot(a.it.pix, b.it.pix) >= 0.92
+        : dot(a.it.pix, b.it.pix) >= dupT;
+      if(same){
+        addR(a.it,"no","거의 같은 사진이 있어요("+b.c.name+" "+b.it.no+"번). 한 장만 남겨요.");
+        if(a.c !== b.c) addR(a.it,"no","다른 별명 묶음에 같은 사진이 있어요. 이름표를 확인해 주세요.");
+        a.it.dupOf = b.it; break;
+      }
+    }
+  }
+  // ④ 별명끼리 비교
+  const pool = live.filter(o=>!o.it.dupOf && o.it.verdict !== "no");
+  const named = classes.filter(c=>pool.some(o=>o.c===c));
+  const stats = new Map();
+  if(named.length >= 2){
+    const D = pool[0].it.vec.length;
+    const sum = new Map(named.map(c=>[c, new Float32Array(D)])), cnt = new Map(named.map(c=>[c,0]));
+    for(const o of pool){ const s=sum.get(o.c); for(let k=0;k<D;k++) s[k]+=o.it.vec[k]; cnt.set(o.c, cnt.get(o.c)+1); }
+    const own = new Map(named.map(c=>[c,[]]));
+    for(const o of pool){
+      const n = cnt.get(o.c);
+      if(n < 3) continue;
+      const loo = new Float32Array(D); const s=sum.get(o.c);
+      for(let k=0;k<D;k++) loo[k] = (s[k]-o.it.vec[k]);
+      const ownSim = dot(o.it.vec, normalize(loo));
+      let bestOther = -2, bestC = null;
+      for(const c of named){ if(c===o.c) continue; const v = dot(o.it.vec, normalize(sum.get(c))); if(v>bestOther){ bestOther=v; bestC=c; } }
+      o.ownSim = ownSim; o.other = bestOther; o.otherC = bestC;
+      own.get(o.c).push(ownSim);
+    }
+    for(const c of named){
+      const a = own.get(c); if(a.length < 4) continue;
+      const mu = a.reduce((s,v)=>s+v,0)/a.length, sd = Math.sqrt(a.reduce((s,v)=>s+(v-mu)*(v-mu),0)/a.length) || 1e-6;
+      stats.set(c, {mu, sd});
+    }
+    for(const o of pool){
+      if(o.ownSim === undefined) continue;
+      if(o.other > o.ownSim + 0.01) addR(o.it,"ck","‘"+o.otherC.name+"’ 묶음과 더 닮았어요. 이름표가 맞는지 보세요.");
+      const st = stats.get(o.c);
+      if(st && (o.ownSim - st.mu)/st.sd < -2.2) addR(o.it,"ck","같은 별명의 다른 사진과 많이 달라요.");
+    }
+    // 이웃 투표(k=5): 이 사진과 가장 닮은 5장 중 같은 별명이 많으면 AI가 구분하기 쉬운 것
+    const K = Math.min(5, pool.length-1);
+    const conf = new Map(named.map(c=>[c, new Map()]));
+    for(const o of pool){
+      const sims = pool.filter(p=>p!==o).map(p=>({c:p.c, v:dot(o.it.vec,p.it.vec)})).sort((a,b)=>b.v-a.v).slice(0,K);
+      const vote = new Map(); sims.forEach((s,i)=>vote.set(s.c, (vote.get(s.c)||0) + 1 + (K-i)*0.01));
+      const pred = [...vote.entries()].sort((a,b)=>b[1]-a[1])[0][0];
+      const m = conf.get(o.c); m.set(pred, (m.get(pred)||0)+1);
+    }
+    for(const c of named){
+      const m = conf.get(c), tot = [...m.values()].reduce((s,v)=>s+v,0);
+      const right = m.get(c)||0;
+      let worst=null, wn=0; for(const [k,v] of m){ if(k!==c && v>wn){ wn=v; worst=k; } }
+      const s0 = stats.get(c) || {};
+      stats.set(c, {...s0, knn: tot ? right/tot : null, worst, wn, tot});
+    }
+  }
+  checked = true;
+  for(const {it} of all) it.include = it.userInc !== undefined ? it.userInc : it.verdict !== "no";
+  renderAll(); renderSummary(stats, named.length);
+  $("checkT").textContent = "점검 끝! 확인·빼기 사진을 눌러 이유를 볼 수 있어요.";
+  $("check").disabled = false; $("dl").disabled = false;
+}
+
+function renderSummary(stats, nNamed){
+  const rows = classes.filter(c=>c.items.length).map(c=>{
+    const n = c.items.length, ok = c.items.filter(i=>i.verdict==="ok").length,
+          ck = c.items.filter(i=>i.verdict==="ck").length, no = c.items.filter(i=>i.verdict==="no").length;
+    const st = stats.get(c) || {};
+    let knn = "—";
+    if(st.knn != null){
+      const p = Math.round(st.knn*100);
+      const cls = p>=90 ? "ok" : p>=70 ? "ck" : "no";
+      knn = '<span class="pill '+cls+'">'+(p>=90?"쉬움":p>=70?"보통":"어려움")+' '+p+'%</span>';
+    }
+    const worst = st.worst && st.wn ? esc(st.worst.name)+" ("+st.wn+"장)" : "—";
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${n}</td><td>${ok}</td><td>${ck}</td><td>${no}</td><td>${ok+ck}</td><td>${knn}</td><td>${worst}</td></tr>`;
+  });
+  $("sumT").innerHTML = "<tr><th>별명</th><th>사진</th><th>좋음</th><th>확인</th><th>빼기</th><th>쓸 수 있음</th><th>AI가 구분하기</th><th>가장 헷갈리는 별명</th></tr>" + rows.join("");
+  const adv = [];
+  const usable = classes.filter(c=>c.items.length).map(c=>({c, n:c.items.filter(i=>i.verdict!=="no").length}));
+  if(nNamed < 2) adv.push("별명 묶음이 둘 이상이어야 ‘같은 별명인지 아닌지’를 비교할 수 있어요. 티처블 머신도 클래스가 둘 이상 있어야 학습해요.");
+  usable.filter(u=>u.n < 30).forEach(u=>adv.push("‘"+esc(u.c.name)+"’은 쓸 수 있는 사진이 "+u.n+"장이에요. 별명마다 30장 넘게, 되도록 50장쯤 모으면 좋아요. (티처블 머신은 그중 15%를 시험용으로 떼어 둬요.)"));
+  if(usable.length >= 2){
+    const mx = Math.max(...usable.map(u=>u.n)), mn = Math.min(...usable.map(u=>u.n));
+    if(mn > 0 && mx/mn > 1.5) adv.push("별명마다 사진 수 차이가 커요(가장 많은 "+mx+"장, 가장 적은 "+mn+"장). 비슷하게 맞추면 한쪽으로 기우는 일이 줄어요.");
+  }
+  for(const [c, st] of stats){
+    if(st.knn != null && st.knn < 0.7) adv.push("‘"+esc(c.name)+"’은 "+(st.worst?("‘"+esc(st.worst.name)+"’와 "):"다른 별명과 ")+"많이 헷갈려요. 두 별명의 글씨 모양이 비슷하면 사진을 더 모으거나, 같은 펜·같은 크기로 다시 써 보세요.");
+  }
+  if(feat && feat.kind === "pixel") adv.push("지금은 AI 모델 없이 그림을 줄여 비교했어요. 배포 주소(인터넷 연결)에서 열거나 모델 파일을 고르면 티처블 머신과 같은 방식으로 다시 점검해요.");
+  adv.push("‘AI가 구분하기’는 가장 닮은 사진 5장 가운데 같은 별명이 많은지로 어림한 값이에요. 실제 정확도는 티처블 머신에서 학습한 뒤 따로 떼어 둔 평가 사진(eval.html)으로 확인해요.");
+  $("adv").innerHTML = adv.map(a=>"<li>"+a+"</li>").join("");
+  $("result").classList.remove("hidden");
+}
+
+/* ===================================================================
+   8. 화면 그리기
+   =================================================================== */
+function esc(s){ return String(s).replace(/[&<>"']/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
+function tick(){ return new Promise(r=>setTimeout(r,0)); }
+function addClass(name){
+  const c = {id: nextCls++, name: name || ("별명" + (classes.length+1)), items: []};
+  classes.push(c); renderAll(); return c;
+}
+function renderAll(){
+  const box = $("classes");
+  box.innerHTML = "";
+  for(const c of classes){
+    const el = document.createElement("div"); el.className = "cls"; el.dataset.cid = c.id;
+    const okN = c.items.filter(i=>i.include).length;
+    el.innerHTML = `<div class="hd">
+        <input type="text" value="${esc(c.name)}" aria-label="별명 이름" maxlength="20">
+        <label class="btn ghost" style="padding:8px 12px">사진 고르기<input type="file" accept="image/*" multiple class="hidden"></label>
+        <label class="btn ghost" style="padding:8px 12px">폴더째 고르기<input type="file" webkitdirectory multiple class="hidden"></label>
+        <span class="cnt">${c.items.length}장${checked ? " · 내려받을 사진 "+okN+"장" : ""}</span>
+        <span class="sp"></span>
+        <button class="plain" type="button" data-act="del" style="padding:7px 11px;font-size:13px">묶음 지우기</button>
+      </div>
+      <div class="grid"></div>
+      ${c.items.length ? "" : '<div class="drop">여기에 사진을 끌어다 놓아도 돼요</div>'}`;
+    const grid = el.querySelector(".grid");
+    for(const it of c.items){
+      if(checked && filter !== "all" && it.verdict !== filter) continue;
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "it" + (it.verdict ? " "+it.verdict : "") + (it.include ? "" : " off");
+      const lbl = it.verdict ? ({ok:"좋음",ck:"확인",no:"빼기"})[it.verdict] : "";
+      b.innerHTML = `<img alt="${esc(c.name)} ${it.no}번" src="${it.url}">${lbl?`<span class="bd">${lbl}</span>`:""}${it.include?"":'<span class="ex">뺌</span>'}`;
+      b.title = it.reasons && it.reasons.length ? it.reasons.map(r=>r.text).join("\n") : "눌러서 자르기 고치기";
+      b.addEventListener("click", ()=>openEditor(c, it));
+      grid.appendChild(b);
+    }
+    el.querySelector('input[type=text]').addEventListener("change", e=>{ c.name = e.target.value.trim() || c.name; e.target.value = c.name; if(checked) markDirty(); });
+    el.querySelectorAll('input[type=file]').forEach(inp=>inp.addEventListener("change", e=>{ addFiles(c, [...e.target.files]); e.target.value=""; }));
+    el.querySelector('[data-act=del]').addEventListener("click", ()=>{
+      if(c.items.length && !confirmDel(c)) return;
+      classes = classes.filter(x=>x!==c); if(!classes.length) addClass(); else renderAll(); markDirty(); });
+    el.addEventListener("dragover", e=>{ e.preventDefault(); el.classList.add("drag"); });
+    el.addEventListener("dragleave", ()=>el.classList.remove("drag"));
+    el.addEventListener("drop", e=>{ e.preventDefault(); el.classList.remove("drag"); addFiles(c, [...e.dataTransfer.files]); });
+    box.appendChild(el);
+  }
+  const total = classes.reduce((s,c)=>s+c.items.length,0);
+  $("check").disabled = total === 0 || busy;
+}
+function confirmDel(c){ return window.confirm("‘"+c.name+"’ 묶음의 사진 "+c.items.length+"장을 목록에서 지울까요? (원본 사진 파일은 그대로예요)"); }
+function markDirty(){
+  if(!checked) return;
+  checked = false;
+  classes.forEach(c=>c.items.forEach(it=>{ it.verdict=null; it.reasons=[]; it.include = it.userInc !== undefined ? it.userInc : true; }));
+  $("result").classList.add("hidden"); $("dl").disabled = true;
+  $("checkT").textContent = "사진이나 자르기가 바뀌었어요. 점검하기를 다시 눌러 주세요.";
+  renderAll();
+}
+
+let busy = false, queue = [];
+async function addFiles(c, files){
+  const imgs = files.filter(f=>/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|bmp|gif)$/i.test(f.name));
+  if(!imgs.length) return;
+  imgs.forEach(f=>queue.push({c, f}));
+  markDirty();
+  if(busy) return;
+  busy = true; $("check").disabled = true;
+  $("prog").classList.remove("hidden");
+  let done = 0;
+  while(queue.length){
+    const {c:cc, f} = queue.shift();
+    const it = {id: nextId++, no: cc.items.length+1, blob: f, name: f.name, rot: 0};
+    try{ await processItem(it); cc.items.push(it); }
+    catch(err){ console.warn("사진을 읽지 못함", f.name, err); }
+    done++;
+    $("progI").style.width = Math.round(done/(done+queue.length)*100) + "%";
+    $("progT").textContent = "글씨 자리 찾는 중… " + done + "장 끝 / 남은 " + queue.length + "장";
+    if(done % 4 === 0){ renderAll(); await tick(); }
+  }
+  busy = false;
+  $("progT").textContent = "자르기 끝! 잘린 그림을 눌러 위치를 고칠 수 있어요. 다 됐으면 2번 점검하기를 눌러 주세요.";
+  setTimeout(()=>$("prog").classList.add("hidden"), 600);
+  renderAll();
+}
+
+/* ===================================================================
+   9. 편집 창 — 정사각형 칸 옮기기 · 크기 바꾸기
+   =================================================================== */
+let ed = null;   // {c, it, work, box}
+async function openEditor(c, it){
+  const work = await workCanvas(it);
+  ed = {c, it, work, box: {...it.box}};
+  const cv = $("edCv"); cv.width = work.width; cv.height = work.height;
+  cv.getContext("2d").drawImage(work, 0, 0);
+  $("edTitle").textContent = c.name + " · " + it.no + "번 (" + it.name + ")";
+  $("modal").classList.remove("hidden");
+  drawSq(); edPreview(); edInfo();
+  $("sq").focus();
+}
+function closeEditor(){ $("modal").classList.add("hidden"); ed = null; renderAll(); }
+function drawSq(){
+  const cv = $("edCv"), r = cv.getBoundingClientRect(), k = r.width / cv.width, b = ed.box, el = $("sq");
+  el.style.left = b.x*k + "px"; el.style.top = b.y*k + "px"; el.style.width = el.style.height = b.s*k + "px";
+}
+function edPreview(){
+  const r = cropTo224(ed.work, ed.box);
+  $("pvRaw").getContext("2d").drawImage(r.raw, 0, 0);
+  $("pvPrep").getContext("2d").drawImage(r.prep, 0, 0);
+  ed.res = r;
+}
+function edInfo(){
+  const it = ed.it;
+  const list = it.reasons && it.reasons.length ? it.reasons.map(r=>`<li><span class="pill ${r.lv}">${({ok:"좋음",ck:"확인",no:"빼기"})[r.lv]}</span> ${esc(r.text)}</li>`).join("")
+    : (checked ? '<li><span class="pill ok">좋음</span> 걸리는 점이 없어요.</li>' : "<li>아직 점검 전이에요.</li>");
+  $("edWhy").innerHTML = list;
+  $("edInc").textContent = it.include ? "이 사진 빼기" : "이 사진 넣기";
+  $("edInc").className = it.include ? "plain" : "";
+}
+function commitEdit(){
+  const it = ed.it;
+  const moved = Math.abs(it.box.x-ed.box.x) + Math.abs(it.box.y-ed.box.y) + Math.abs(it.box.s-ed.box.s) > 0.5;
+  if(!moved) return;
+  it.box = {...ed.box}; it.manual = true;
+  it.raw = ed.res.raw; it.prep = ed.res.prep; it.info = ed.res.info; it.url = thumbURL(it.prep);
+  it.metrics = measure(it.raw, it.prep, it.info);
+  markDirty();
+}
+(function bindEditor(){
+  const stage = $("stage"), sq = $("sq");
+  let mode = null, p0 = null, b0 = null;
+  const toCv = e=>{ const cv=$("edCv"), r=cv.getBoundingClientRect(), k=cv.width/r.width; return {x:(e.clientX-r.left)*k, y:(e.clientY-r.top)*k}; };
+  const upd = ()=>{ ed.box = fitBox(ed.box.x, ed.box.y, ed.box.s, ed.work.width, ed.work.height); drawSq(); };
+  stage.addEventListener("pointerdown", e=>{
+    if(!ed) return; e.preventDefault();
+    const p = toCv(e);
+    if(e.target === $("sqH")) mode = "size";
+    else if(sq.contains(e.target)) mode = "move";
+    else { ed.box.x = p.x - ed.box.s/2; ed.box.y = p.y - ed.box.s/2; upd(); mode = "move"; }
+    p0 = p; b0 = {...ed.box}; stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", e=>{
+    if(!mode) return; e.preventDefault();
+    const p = toCv(e);
+    if(mode === "move"){ ed.box.x = b0.x + p.x - p0.x; ed.box.y = b0.y + p.y - p0.y; }
+    else{
+      const s = Math.max(40, b0.s + ((p.x-p0.x) + (p.y-p0.y))/2);
+      ed.box.s = Math.min(s, ed.work.width - b0.x, ed.work.height - b0.y); ed.box.x = b0.x; ed.box.y = b0.y;
+    }
+    upd();
+  });
+  const up = ()=>{ if(mode){ mode = null; edPreview(); commitEdit(); edInfo(); } };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  sq.addEventListener("keydown", e=>{
+    const d = e.shiftKey ? 20 : 4;
+    const mv = {ArrowLeft:[-d,0], ArrowRight:[d,0], ArrowUp:[0,-d], ArrowDown:[0,d]}[e.key];
+    if(!mv) return; e.preventDefault(); ed.box.x += mv[0]; ed.box.y += mv[1]; upd(); edPreview(); commitEdit(); edInfo();
+  });
+  const resize = f=>{ const c = ed.box.s/2; const cx = ed.box.x + c, cy = ed.box.y + c; const s = Math.max(40, ed.box.s*f);
+    ed.box = fitBox(cx - s/2, cy - s/2, s, ed.work.width, ed.work.height); drawSq(); edPreview(); commitEdit(); edInfo(); };
+  $("edPlus").addEventListener("click", ()=>resize(1.1));
+  $("edMinus").addEventListener("click", ()=>resize(1/1.1));
+  $("edAuto").addEventListener("click", ()=>{
+    const f = findInk(ed.work, parseFloat($("frac").value)); ed.box = f.box; ed.it.find = f;
+    drawSq(); edPreview(); commitEdit(); ed.it.manual = false; edInfo();
+  });
+  $("edRot").addEventListener("click", async ()=>{
+    const it = ed.it, c = ed.c; it.rot = ((it.rot||0) + 90) % 360; it.manual = false;
+    await processItem(it); markDirty(); await openEditor(c, it);
+  });
+  $("edInc").addEventListener("click", ()=>{ ed.it.include = !ed.it.include; ed.it.userInc = ed.it.include; edInfo(); });
+  const step = d=>{ const list = ed.c.items, i = list.indexOf(ed.it) + d; if(i>=0 && i<list.length) openEditor(ed.c, list[i]); };
+  $("edPrev").addEventListener("click", ()=>step(-1));
+  $("edNext").addEventListener("click", ()=>step(1));
+  $("edClose").addEventListener("click", closeEditor);
+  $("modal").addEventListener("click", e=>{ if(e.target === $("modal")) closeEditor(); });
+  document.addEventListener("keydown", e=>{ if(e.key === "Escape" && ed) closeEditor(); });
+  window.addEventListener("resize", ()=>{ if(ed) drawSq(); });
+})();
+
+/* ===================================================================
+   10. 내려받기
+   =================================================================== */
+async function pngBytes(cv){
+  const blob = await new Promise(r=>cv.toBlob(r, "image/png"));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+$("dl").addEventListener("click", async ()=>{
+  const incCk = $("incCk").checked;
+  const files = [], rows = [["별명","번호","원래 파일","판단","넣음","이유"]];
+  const safe = s=>s.replace(/[\\/:*?"<>|]/g, "_").trim() || "별명";
+  $("dl").disabled = true; $("dl").textContent = "만드는 중…";
+  let n = 0;
+  for(const c of classes){
+    const folder = safe(c.name); let k = 0;
+    for(const it of c.items){
+      const put = it.include && (it.verdict !== "ck" || incCk);
+      rows.push([c.name, it.no, it.name, ({ok:"좋음",ck:"확인",no:"빼기"})[it.verdict]||"", put?"O":"X", (it.reasons||[]).map(r=>r.text).join(" / ")]);
+      if(!put) continue;
+      k++; n++;
+      files.push({name: folder + "/" + folder + "_" + String(k).padStart(3,"0") + ".png", data: await pngBytes(it.prep)});
+    }
+  }
+  const csv = "﻿" + rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  files.push({name: "점검표.csv", data: new TextEncoder().encode(csv)});
+  const zip = makeZip(files);
+  const name = "학습데이터_" + classes.filter(c=>c.items.length).length + "개별명_" + n + "장.zip";
+  let done = false;
+  try{
+    const dl = window.claude && claude.use ? await claude.use("downloads") : null;
+    if(dl){ await dl.save({filename:name, data:zip}); done = true; }
+  }catch(err){ if(err && err.code === "declined") done = true; }
+  if(!done){
+    const a = document.createElement("a"); a.href = URL.createObjectURL(zip); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 6000);
+  }
+  $("dl").textContent = "ZIP 내려받기"; $("dl").disabled = false;
+});
+
+/* ===================================================================
+   11. 시작
+   =================================================================== */
+$("addCls").addEventListener("click", ()=>{ addClass(); markDirty(); });
+$("check").addEventListener("click", runCheck);
+$("filters").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  filter = b.dataset.f; [...$("filters").children].forEach(x=>x.classList.toggle("on", x===b)); renderAll();
+});
+$("frac").addEventListener("change", async ()=>{
+  // 직접 고치지 않은 사진은 새 너비로 다시 자른다
+  if(busy) return;
+  const list = classes.flatMap(c=>c.items).filter(it=>!it.manual);
+  if(!list.length) return;
+  busy = true; $("check").disabled = true; $("prog").classList.remove("hidden");
+  for(let i=0;i<list.length;i++){
+    await processItem(list[i]);
+    $("progI").style.width = Math.round((i+1)/list.length*100) + "%";
+    $("progT").textContent = "새 너비로 다시 자르는 중… " + (i+1) + "/" + list.length;
+    if(i % 4 === 3) await tick();
+  }
+  busy = false; $("prog").classList.add("hidden");
+  $("progT").textContent = "다시 잘랐어요. (직접 고친 사진은 그대로 두었어요)";
+  markDirty(); renderAll();
+});
+addClass("별명1"); addClass("별명2");
+</script>
+</body>
+</html>
